@@ -1,0 +1,8 @@
+node_modules
+dist
+.ssr
+.DS_Store
+.claude
+.codex-temp
+1.txt
+

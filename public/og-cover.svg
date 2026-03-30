@@ -1,0 +1,13 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#F9F6F5"/>
+  <rect x="56" y="56" width="1088" height="518" rx="40" fill="#FFFFFF"/>
+  <circle cx="1064" cy="112" r="96" fill="#FADD30" fill-opacity="0.9"/>
+  <circle cx="144" cy="498" r="136" fill="#1C1C1C"/>
+  <path d="M820 170C930 170 1020 260 1020 370V518H620C620 324.222 666.652 170 820 170Z" fill="#FADD30"/>
+  <rect x="108" y="116" width="516" height="120" rx="24" fill="#1C1C1C"/>
+  <text x="144" y="178" fill="#F9F6F5" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif" font-size="44" font-weight="800">提示词词典</text>
+  <text x="144" y="318" fill="#1C1C1C" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif" font-size="88" font-weight="800">Quick Copy</text>
+  <text x="144" y="380" fill="#5C5B5B" font-family="Plus Jakarta Sans, Noto Sans SC, sans-serif" font-size="30" font-weight="500">Search. Filter. Copy. Ship.</text>
+  <text x="144" y="490" fill="#5C5B5B" font-family="Noto Sans SC, Plus Jakarta Sans, sans-serif" font-size="26" font-weight="500">Vue 3 + Vite 单页模板，带预渲染和结构化数据</text>
+</svg>
+
