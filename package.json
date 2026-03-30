@@ -9,7 +9,9 @@
     "build:client": "vite build",
     "build:server": "vite build --ssr src/entry-server.js --outDir .ssr",
     "prerender": "node scripts/prerender.mjs",
-    "preview": "vite preview"
+    "sync:prompts": "node scripts/generate-prompts-data.mjs",
+    "preview": "vite preview",
+    "sync:awesome-nanobanana": "node scripts/generate-awesome-nanobanana-doc.mjs"
   },
   "dependencies": {
     "vue": "^3.5.31"
@@ -20,4 +22,3 @@
     "vite": "^8.0.3"
   }
 }
-

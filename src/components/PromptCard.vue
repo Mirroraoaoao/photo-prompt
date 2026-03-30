@@ -1,8 +1,14 @@
 <script setup>
+import { computed } from 'vue'
+
 const props = defineProps({
   entry: {
     type: Object,
     required: true,
+  },
+  locale: {
+    type: String,
+    default: 'zh',
   },
   isCopied: {
     type: Boolean,
@@ -15,6 +21,29 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['copy'])
+
+const isChinese = computed(() => props.locale === 'zh')
+const displayTitle = computed(() => (isChinese.value ? props.entry.titleZh || props.entry.title : props.entry.title))
+const displayCategory = computed(() =>
+  isChinese.value ? props.entry.categoryTitleZh || props.entry.categoryTitle : props.entry.categoryTitle,
+)
+const imageAlt = computed(() => `${displayTitle.value}${isChinese.value ? ' 示例图' : ' sample image'}`)
+const primaryMetaLabel = computed(() => (isChinese.value ? '分类' : 'Category'))
+const primaryMetaValue = computed(() => displayCategory.value || '-')
+const secondaryMetaLabel = computed(() => {
+  if (props.entry.sourceLabel) {
+    return isChinese.value ? '来源' : 'Source'
+  }
+
+  return isChinese.value ? '格式' : 'Format'
+})
+const secondaryMetaValue = computed(
+  () => props.entry.sourceLabel || props.entry.guidance || '-',
+)
+const copyButtonText = computed(() => (props.isCopied ? (isChinese.value ? '已复制' : 'Copied') : isChinese.value ? '复制提示词' : 'Copy Prompt'))
+const copyAriaLabel = computed(() =>
+  isChinese.value ? `复制 ${displayTitle.value} 提示词` : `Copy prompt for ${displayTitle.value}`,
+)
 </script>
 
 <template>
@@ -25,33 +54,35 @@ const emit = defineEmits(['copy'])
     :aria-labelledby="`${entry.slug}-title`"
   >
     <div class="prompt-card__media">
-      <img :src="entry.image" :alt="entry.imageAlt" loading="lazy" />
+      <img v-if="entry.image" :src="entry.image" :alt="imageAlt" loading="lazy" />
     </div>
 
     <div class="prompt-card__body">
       <div class="prompt-card__heading">
-        <h2 :id="`${entry.slug}-title`" class="prompt-card__title">{{ entry.title }}</h2>
-        <span class="prompt-card__badge">{{ entry.categoryLabel }}</span>
+        <h2 :id="`${entry.slug}-title`" class="prompt-card__title">{{ displayTitle }}</h2>
+        <span class="prompt-card__badge">{{ entry.seed }}</span>
       </div>
 
       <p class="prompt-card__excerpt">{{ entry.excerpt }}</p>
 
       <div class="prompt-card__meta">
         <div>
-          <span class="prompt-card__meta-label">Seed</span>
-          <span class="prompt-card__meta-value">{{ entry.seed }}</span>
+          <span class="prompt-card__meta-label">{{ primaryMetaLabel }}</span>
+          <span class="prompt-card__meta-value" :title="primaryMetaValue">{{ primaryMetaValue }}</span>
         </div>
 
         <div>
-          <span class="prompt-card__meta-label">Guidance</span>
-          <span class="prompt-card__meta-value">{{ entry.guidance }}</span>
+          <span class="prompt-card__meta-label">{{ secondaryMetaLabel }}</span>
+          <span class="prompt-card__meta-value" :title="secondaryMetaValue">
+            {{ secondaryMetaValue }}
+          </span>
         </div>
       </div>
 
       <button
         class="prompt-card__button"
         type="button"
-        :aria-label="`复制 ${entry.title} 提示词`"
+        :aria-label="copyAriaLabel"
         @click="emit('copy', entry)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -60,7 +91,7 @@ const emit = defineEmits(['copy'])
             fill="currentColor"
           />
         </svg>
-        {{ props.isCopied ? 'Copied' : 'Copy Prompt' }}
+        {{ copyButtonText }}
       </button>
     </div>
   </article>

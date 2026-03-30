@@ -1,20 +1,50 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import PromptCard from './components/PromptCard.vue'
+import { messages, resolveLocale, LOCALE_STORAGE_KEY } from './i18n.js'
 import { categories, promptEntries } from './data/prompts.js'
 
 const searchKeyword = ref('')
 const activeCategory = ref('all')
 const copiedPromptId = ref('')
 const toastText = ref('')
+const locale = ref('zh')
 
 let toastTimer = 0
+
+const text = computed(() => messages[locale.value])
+
+const localizedCategories = computed(() =>
+  categories.map((category) => ({
+    ...category,
+    displayLabel: locale.value === 'zh' ? category.label : category.en,
+  })),
+)
+
+const galleryEntries = computed(() => {
+  const seenImages = new Set()
+
+  return promptEntries.filter((entry) => {
+    if (!entry.image) {
+      return false
+    }
+
+    const imageKey = String(entry.image)
+
+    if (seenImages.has(imageKey)) {
+      return false
+    }
+
+    seenImages.add(imageKey)
+    return true
+  })
+})
 
 const filteredPrompts = computed(() => {
   const keyword = normalize(searchKeyword.value)
 
-  return promptEntries.filter((entry) => {
+  return galleryEntries.value.filter((entry) => {
     const matchesCategory = activeCategory.value === 'all' || entry.filterGroup === activeCategory.value
 
     if (!keyword) {
@@ -26,15 +56,34 @@ const filteredPrompts = computed(() => {
         entry.title,
         entry.titleZh,
         entry.categoryLabel,
+        entry.categoryTitle,
+        entry.categoryTitleZh,
         entry.filterLabel,
         entry.excerpt,
         entry.prompt,
+        entry.sourceLabel,
         entry.tags.join(' '),
       ].join(' '),
     )
 
     return matchesCategory && haystack.includes(keyword)
   })
+})
+
+watch(
+  locale,
+  (value) => {
+    syncDocument(value)
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, value)
+    }
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  locale.value = getInitialLocale()
 })
 
 onBeforeUnmount(() => {
@@ -44,13 +93,66 @@ onBeforeUnmount(() => {
 async function handleCopy(entry) {
   await copyText(entry.prompt)
   copiedPromptId.value = entry.id
-  toastText.value = `已复制 ${entry.title} 提示词`
+  toastText.value =
+    locale.value === 'zh'
+      ? `已复制 ${getDisplayTitle(entry)} 提示词`
+      : `Copied prompt for ${getDisplayTitle(entry)}`
 
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     copiedPromptId.value = ''
     toastText.value = ''
   }, 2200)
+}
+
+function toggleLocale() {
+  locale.value = locale.value === 'zh' ? 'en' : 'zh'
+}
+
+function getDisplayTitle(entry) {
+  return locale.value === 'zh' ? entry.titleZh || entry.title : entry.title
+}
+
+function getInitialLocale() {
+  if (typeof window === 'undefined') {
+    return 'zh'
+  }
+
+  const savedLocale = window.localStorage.getItem(LOCALE_STORAGE_KEY)
+
+  if (savedLocale) {
+    return resolveLocale(savedLocale)
+  }
+
+  return resolveLocale(window.navigator.language)
+}
+
+function syncDocument(currentLocale) {
+  if (typeof document === 'undefined') {
+    return
+  }
+
+  const currentText = messages[currentLocale]
+  document.documentElement.lang = currentLocale === 'zh' ? 'zh-CN' : 'en'
+  document.title = currentText.metaTitle
+  updateMeta('description', currentText.metaDescription)
+  updateMeta('keywords', currentText.metaKeywords)
+  updateMeta('property', 'og:title', currentText.metaTitle)
+  updateMeta('property', 'og:description', currentText.metaDescription)
+  updateMeta('name', 'twitter:title', currentText.metaTitle)
+  updateMeta('name', 'twitter:description', currentText.metaDescription)
+}
+
+function updateMeta(attributeName, attributeValue, content) {
+  if (typeof document === 'undefined') {
+    return
+  }
+
+  const meta = document.head.querySelector(`meta[${attributeName}="${attributeValue}"]`)
+
+  if (meta) {
+    meta.setAttribute('content', content)
+  }
 }
 
 function normalize(value) {
@@ -63,7 +165,7 @@ async function copyText(value) {
       await navigator.clipboard.writeText(value)
       return
     } catch {
-      // 剪贴板 API 失败时回退到隐藏文本域复制。
+      // 剪贴板 API 不可用时回退到 textarea 复制。
     }
   }
 
@@ -85,34 +187,36 @@ async function copyText(value) {
 
 <template>
   <div class="lexicon-page">
-    <nav class="topbar" aria-label="主导航">
+    <nav class="topbar" :aria-label="text.primaryNavAriaLabel">
       <div class="topbar__left">
         <a class="brand" href="#top">The Radiant Curator</a>
 
         <div class="topbar__nav">
-          <a href="#gallery">Gallery / 画廊</a>
-          <a class="is-muted" href="#lexicon">Lexicon / 词典</a>
+          <a href="#gallery">{{ text.galleryNavLabel }}</a>
+          <a class="is-muted" href="#lexicon">{{ text.lexiconNavLabel }}</a>
         </div>
       </div>
 
-      <button class="language-pill" type="button" aria-label="语言切换">
-        CN/EN
+      <button
+        class="language-pill"
+        type="button"
+        :aria-label="text.languageToggleLabel"
+        @click="toggleLocale"
+      >
+        {{ text.languageSwitchText }}
       </button>
     </nav>
 
     <main id="top" class="page-main">
       <header id="lexicon" class="hero">
         <h1 class="hero__title">
-          Banana <span>Prompt</span><br />
-          Lexicon.
+          {{ text.heroTitlePrefix }} <span>{{ text.heroTitleEmphasis }}</span><br />
+          {{ text.heroTitleSuffix }}
         </h1>
 
         <p class="hero__lead">
-          探索由 Banana 模型驱动的视觉艺术精选集。浏览、学习并复制这些精心策划的提示词。
-          <span>
-            Explore curated visual excellence powered by Banana. Browse, learn, and copy precise
-            prompt specifications.
-          </span>
+          {{ text.heroLead }}
+          <span>{{ text.heroLeadSecondary }}</span>
         </p>
 
         <div class="discovery-bar">
@@ -127,13 +231,13 @@ async function copyText(value) {
               id="prompt-search"
               v-model="searchKeyword"
               type="search"
-              placeholder="搜索提示词或风格... Search prompts or styles..."
+              :placeholder="text.searchPlaceholder"
             />
           </label>
 
-          <div class="filter-row" role="tablist" aria-label="词条分类">
+          <div class="filter-row" role="tablist" :aria-label="text.filterAriaLabel">
             <button
-              v-for="category in categories"
+              v-for="category in localizedCategories"
               :key="category.id"
               class="filter-chip"
               :class="{ 'filter-chip--active': activeCategory === category.id }"
@@ -141,7 +245,7 @@ async function copyText(value) {
               :aria-pressed="activeCategory === category.id"
               @click="activeCategory = category.id"
             >
-              {{ category.label }} / {{ category.en }}
+              {{ category.displayLabel }}
             </button>
           </div>
         </div>
@@ -151,12 +255,13 @@ async function copyText(value) {
         v-if="filteredPrompts.length"
         id="gallery"
         class="prompt-grid"
-        aria-label="提示词卡片"
+        :aria-label="text.galleryAriaLabel"
       >
         <PromptCard
           v-for="(entry, index) in filteredPrompts"
           :key="entry.id"
           :entry="entry"
+          :locale="locale"
           :is-copied="copiedPromptId === entry.id"
           :is-offset="index % 2 === 1"
           @copy="handleCopy"
@@ -164,17 +269,17 @@ async function copyText(value) {
       </section>
 
       <section v-else class="empty-state" aria-live="polite">
-        <h2>没有匹配结果</h2>
-        <p>试试更短的关键词，或切换回“全部 / All”分类。</p>
+        <h2>{{ text.emptyTitle }}</h2>
+        <p>{{ text.emptyDescription }}</p>
       </section>
     </main>
 
     <footer class="footer">
-      <div class="footer__copyright">© 2024 The Radiant Curator. All rights reserved.</div>
+      <div class="footer__copyright">{{ text.footerCopyright }}</div>
 
       <div class="footer__links">
-        <a class="footer__link" href="#">Privacy Policy</a>
-        <a class="footer__link" href="#">Terms of Service</a>
+        <a class="footer__link" href="#">{{ text.footerPrivacy }}</a>
+        <a class="footer__link" href="#">{{ text.footerTerms }}</a>
       </div>
     </footer>
 
