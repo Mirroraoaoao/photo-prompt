@@ -4,9 +4,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PromptCard from './components/PromptCard.vue'
 import { messages, resolveLocale, LOCALE_STORAGE_KEY } from './i18n.js'
 import { categories, promptEntries } from './data/prompts.js'
+import {
+  buildCatalogCategories,
+  buildModelFamilies,
+  filterPromptEntries,
+} from './data/prompt-catalog.js'
 
 const searchKeyword = ref('')
 const activeCategory = ref('all')
+const activeModelFamily = ref('all')
 const copiedPromptId = ref('')
 const toastText = ref('')
 const locale = ref('zh')
@@ -16,9 +22,16 @@ let toastTimer = 0
 const text = computed(() => messages[locale.value])
 
 const localizedCategories = computed(() =>
-  categories.map((category) => ({
+  buildCatalogCategories(categories).map((category) => ({
     ...category,
     displayLabel: locale.value === 'zh' ? category.label : category.en,
+  })),
+)
+
+const localizedModelFamilies = computed(() =>
+  buildModelFamilies(galleryEntries.value).map((modelFamily) => ({
+    ...modelFamily,
+    displayLabel: locale.value === 'zh' ? modelFamily.label : modelFamily.en,
   })),
 )
 
@@ -30,7 +43,7 @@ const galleryEntries = computed(() => {
       return false
     }
 
-    const imageKey = String(entry.image)
+    const imageKey = `${entry.modelFamily}:${String(entry.image)}`
 
     if (seenImages.has(imageKey)) {
       return false
@@ -41,34 +54,13 @@ const galleryEntries = computed(() => {
   })
 })
 
-const filteredPrompts = computed(() => {
-  const keyword = normalize(searchKeyword.value)
-
-  return galleryEntries.value.filter((entry) => {
-    const matchesCategory = activeCategory.value === 'all' || entry.filterGroup === activeCategory.value
-
-    if (!keyword) {
-      return matchesCategory
-    }
-
-    const haystack = normalize(
-      [
-        entry.title,
-        entry.titleZh,
-        entry.categoryLabel,
-        entry.categoryTitle,
-        entry.categoryTitleZh,
-        entry.filterLabel,
-        entry.excerpt,
-        entry.prompt,
-        entry.sourceLabel,
-        entry.tags.join(' '),
-      ].join(' '),
-    )
-
-    return matchesCategory && haystack.includes(keyword)
-  })
-})
+const filteredPrompts = computed(() =>
+  filterPromptEntries(galleryEntries.value, {
+    activeCategory: activeCategory.value,
+    activeModelFamily: activeModelFamily.value,
+    searchKeyword: searchKeyword.value,
+  }),
+)
 
 watch(
   locale,
@@ -135,8 +127,8 @@ function syncDocument(currentLocale) {
   const currentText = messages[currentLocale]
   document.documentElement.lang = currentLocale === 'zh' ? 'zh-CN' : 'en'
   document.title = currentText.metaTitle
-  updateMeta('description', currentText.metaDescription)
-  updateMeta('keywords', currentText.metaKeywords)
+  updateMeta('name', 'description', currentText.metaDescription)
+  updateMeta('name', 'keywords', currentText.metaKeywords)
   updateMeta('property', 'og:title', currentText.metaTitle)
   updateMeta('property', 'og:description', currentText.metaDescription)
   updateMeta('name', 'twitter:title', currentText.metaTitle)
@@ -153,10 +145,6 @@ function updateMeta(attributeName, attributeValue, content) {
   if (meta) {
     meta.setAttribute('content', content)
   }
-}
-
-function normalize(value) {
-  return String(value ?? '').trim().toLowerCase()
 }
 
 async function copyText(value) {
@@ -235,18 +223,40 @@ async function copyText(value) {
             />
           </label>
 
-          <div class="filter-row" role="tablist" :aria-label="text.filterAriaLabel">
-            <button
-              v-for="category in localizedCategories"
-              :key="category.id"
-              class="filter-chip"
-              :class="{ 'filter-chip--active': activeCategory === category.id }"
-              type="button"
-              :aria-pressed="activeCategory === category.id"
-              @click="activeCategory = category.id"
-            >
-              {{ category.displayLabel }}
-            </button>
+          <div class="filter-stack">
+            <div class="filter-group">
+              <span class="filter-group__label">{{ text.modelFilterLabel }}</span>
+              <div class="filter-row" role="tablist" :aria-label="text.modelFilterAriaLabel">
+                <button
+                  v-for="modelFamily in localizedModelFamilies"
+                  :key="modelFamily.id"
+                  class="filter-chip"
+                  :class="{ 'filter-chip--active': activeModelFamily === modelFamily.id }"
+                  type="button"
+                  :aria-pressed="activeModelFamily === modelFamily.id"
+                  @click="activeModelFamily = modelFamily.id"
+                >
+                  {{ modelFamily.displayLabel }}
+                </button>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <span class="filter-group__label">{{ text.categoryFilterLabel }}</span>
+              <div class="filter-row" role="tablist" :aria-label="text.filterAriaLabel">
+                <button
+                  v-for="category in localizedCategories"
+                  :key="category.id"
+                  class="filter-chip"
+                  :class="{ 'filter-chip--active': activeCategory === category.id }"
+                  type="button"
+                  :aria-pressed="activeCategory === category.id"
+                  @click="activeCategory = category.id"
+                >
+                  {{ category.displayLabel }}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </header>

@@ -4,9 +4,10 @@ export function buildStructuredData() {
   const collectionPage = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Banana Prompt Lexicon',
+    name: 'Multi-Model Prompt Atlas',
     inLanguage: 'zh-CN',
-    description: '收录的 Nano Banana 提示词与示例图，支持搜索、分类筛选与一键复制。',
+    description:
+      '收录 Banana 与 GPT-image-2 的提示词和案例图，支持搜索、模型筛选、内容分类与一键复制。',
     mainEntity: {
       '@type': 'ItemList',
       itemListOrder: 'https://schema.org/ItemListOrderAscending',

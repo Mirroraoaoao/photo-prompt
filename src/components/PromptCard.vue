@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { buildDisplayExcerpt } from '../data/prompt-catalog.js'
 
 const props = defineProps({
   entry: {
@@ -23,7 +24,9 @@ const props = defineProps({
 const emit = defineEmits(['copy'])
 
 const isChinese = computed(() => props.locale === 'zh')
-const displayTitle = computed(() => (isChinese.value ? props.entry.titleZh || props.entry.title : props.entry.title))
+const displayTitle = computed(() =>
+  isChinese.value ? props.entry.titleZh || props.entry.title : props.entry.title,
+)
 const displayCategory = computed(() =>
   isChinese.value ? props.entry.categoryTitleZh || props.entry.categoryTitle : props.entry.categoryTitle,
 )
@@ -37,10 +40,13 @@ const secondaryMetaLabel = computed(() => {
 
   return isChinese.value ? '格式' : 'Format'
 })
-const secondaryMetaValue = computed(
-  () => props.entry.sourceLabel || props.entry.guidance || '-',
+const secondaryMetaValue = computed(() => props.entry.sourceLabel || props.entry.guidance || '-')
+const modelMetaLabel = computed(() => (isChinese.value ? '模型' : 'Model'))
+const modelMetaValue = computed(() => props.entry.modelLabel || '-')
+const displayExcerpt = computed(() => buildDisplayExcerpt(props.entry, props.locale))
+const copyButtonText = computed(() =>
+  props.isCopied ? (isChinese.value ? '已复制' : 'Copied') : isChinese.value ? '复制提示词' : 'Copy Prompt',
 )
-const copyButtonText = computed(() => (props.isCopied ? (isChinese.value ? '已复制' : 'Copied') : isChinese.value ? '复制提示词' : 'Copy Prompt'))
 const copyAriaLabel = computed(() =>
   isChinese.value ? `复制 ${displayTitle.value} 提示词` : `Copy prompt for ${displayTitle.value}`,
 )
@@ -63,7 +69,7 @@ const copyAriaLabel = computed(() =>
         <span class="prompt-card__badge">{{ entry.seed }}</span>
       </div>
 
-      <p class="prompt-card__excerpt">{{ entry.excerpt }}</p>
+      <p class="prompt-card__excerpt">{{ displayExcerpt }}</p>
 
       <div class="prompt-card__meta">
         <div>
@@ -76,6 +82,11 @@ const copyAriaLabel = computed(() =>
           <span class="prompt-card__meta-value" :title="secondaryMetaValue">
             {{ secondaryMetaValue }}
           </span>
+        </div>
+
+        <div>
+          <span class="prompt-card__meta-label">{{ modelMetaLabel }}</span>
+          <span class="prompt-card__meta-value" :title="modelMetaValue">{{ modelMetaValue }}</span>
         </div>
       </div>
 

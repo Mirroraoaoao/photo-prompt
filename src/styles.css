@@ -168,7 +168,7 @@ img {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .search-field {
@@ -208,10 +208,34 @@ img {
   box-shadow: 0 0 0 4px rgba(105, 91, 0, 0.14);
 }
 
+.filter-stack {
+  display: flex;
+  flex: 999 1 960px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-group__label {
+  flex: 0 0 auto;
+  color: var(--on-surface-variant);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .filter-row {
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  flex: 1 1 0;
   width: max-content;
   max-width: 100%;
   padding-bottom: 8px;
@@ -339,10 +363,15 @@ img {
 
 .prompt-card__meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   margin-bottom: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--surface-high);
+}
+
+.prompt-card__meta > div {
+  min-width: 92px;
 }
 
 .prompt-card__meta-label {
@@ -512,6 +541,10 @@ img {
   .search-field {
     flex-basis: 100%;
     max-width: none;
+  }
+
+  .filter-group {
+    align-items: flex-start;
   }
 
   .prompt-grid {
